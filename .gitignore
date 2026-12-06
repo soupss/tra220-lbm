@@ -1,0 +1,35 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Simulation output and benchmark results
+out/
+results/
+*.vtk
+*.npz
+
+# C / CUDA builds
+build/
+*.o
+*.so
+*.a
+*.exe
+
+# Profiler output
+*.nsys-rep
+*.ncu-rep
+*.sqlite
+*.qdrep
+
+# Slurm logs
+slurm-*.out
+
+# Editors and OS
+.DS_Store
+tags
+.vscode/
+.idea/
+*.swp
