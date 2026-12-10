@@ -17,10 +17,10 @@
 # Check the module name with `module spider Python`. Its GCCcore also provides gcc for the C build.
 PY_MODULE=${PY_MODULE:-Python/3.11.3-GCCcore-12.3.0}
 
-REPEATS=${REPEATS:-3}         # runs per (impl, n); plot the median
+REPEATS=${REPEATS:-1}         # runs per (impl, n); plot the median
 
-C_SIZES=${C_SIZES:-"32 64 96 128 256 512"};      C_STEPS=${C_STEPS:-50}
-NP_SIZES=${NP_SIZES:-"32 64 96 128 256 512"};     NP_STEPS=${NP_STEPS:-50}
+C_SIZES=${C_SIZES:-"32 64 96 128 256"};      C_STEPS=${C_STEPS:-50}
+NP_SIZES=${NP_SIZES:-"32 64 96 128 256"};     NP_STEPS=${NP_STEPS:-50}
 NP_NAIVE_SIZES=${NP_NAIVE_SIZES:-"32 64 96 128 256"};           NP_NAIVE_STEPS=${NP_NAIVE_STEPS:-10}
 # ---------------------------------------------------------------------------
 
