@@ -35,6 +35,8 @@ OUT="results/tgv_scaling_${SLURM_JOB_ID:-local}"
 mkdir -p "$OUT"
 RES="$OUT/results.txt"
 
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+
 {
     echo "# job=${SLURM_JOB_ID:-local} host=$(hostname) date=$(date -Iseconds)"
     echo "# cpu=$(lscpu | sed -n 's/^Model name: *//p')"
