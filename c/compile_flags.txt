@@ -1,0 +1,2 @@
+-Iinc
+-DSTENCIL_D3Q19
