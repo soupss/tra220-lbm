@@ -1,3 +1,4 @@
+import argparse
 import os
 import sys
 import time
@@ -13,15 +14,21 @@ from lbm.exporter import Exporter
 
 
 def main():
-    if len(sys.argv) < 2:
-        sys.exit(f"Usage: python3 {sys.argv[0]} <run_name>   (output goes to out/tgv/<run_name>/)")
-    out_dir = os.path.join("out", "tgv", sys.argv[1])
-    os.makedirs(out_dir, exist_ok=True)
-    print(f"Writing output to {out_dir}/")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("run_name", nargs="?", help="write VTK output to out/tgv/<run_name>/ (omit for no export)")
+    ap.add_argument("--n", type=int, default=64, help="grid size per dimension (n^3 cells)")
+    ap.add_argument("--steps", type=int, default=None, help="number of steps (default: 20 t_c)")
+    args = ap.parse_args()
+
+    out_dir = None
+    if args.run_name:
+        out_dir = os.path.join("out", "tgv", args.run_name)
+        os.makedirs(out_dir, exist_ok=True)
+        print(f"Writing output to {out_dir}/")
 
     d = 3
     q = 19
-    n = 64
+    n = args.n
     Ma = 0.1
     Re = 800
     L = n/(2 * np.pi)
@@ -56,26 +63,35 @@ def main():
     lattice.rho[:] = p0 / cs**2
     lattice.init_data()
 
-    mod_it = int(t_c/20)    # 5 output files per t_c
-    max_it = int(20*t_c)   # 10 t_c: covers the breakdown and peak turbulence (~9 t_c)
+    mod_it = max(1, int(t_c/20))    # 5 output files per t_c
+    max_it = args.steps if args.steps is not None else int(20*t_c)   # 20 t_c covers breakdown and peak turbulence (~9 t_c)
     print(f"max it {max_it} \t mod it {mod_it}")
 
     exporter = Exporter((n, n, n))
-    filename = os.path.join(out_dir, f"tgv-{0}.vtk")
-    exporter.write_vtk(filename, {"density": lattice.rho, "velocity": lattice.u})
+    if out_dir:
+        filename = os.path.join(out_dir, f"tgv-{0}.vtk")
+        exporter.write_vtk(filename, {"density": lattice.rho, "velocity": lattice.u})
     t0 = time.perf_counter()
+    step_time = 0.0  # time spent in lattice.step only (no export)
     for it in range(max_it):
+        ts = time.perf_counter()
         lattice.step(omega)
+        dt = time.perf_counter() - ts
+        step_time += dt
         elapsed = time.perf_counter() - t0
         remaining = elapsed / (it + 1) * (max_it - it - 1)
-        print(f"step {it + 1}/{max_it}  elapsed {elapsed/60:.1f} min  "
-              f"remaining ~{remaining/60:.1f} min", flush=True)
-        if np.mod(it + 1, mod_it) == 0:
+        print(f"step {it + 1}/{max_it}  {dt*1e3:.2f} ms/it (avg {step_time/(it + 1)*1e3:.2f})  "
+              f"elapsed {elapsed/60:.1f} min  remaining ~{remaining/60:.1f} min", flush=True)
+        if out_dir and np.mod(it + 1, mod_it) == 0:
             filename = os.path.join(out_dir, f"tgv-{it + 1}.vtk")
             lattice.macroscopic()
             exporter.write_vtk(filename, {"density": lattice.rho, "velocity": lattice.u})
             print(f"Time: {time.perf_counter() - t0}")
     print(f"Time: {time.perf_counter() - t0}")
+    print(f"Average: {step_time/max_it*1e3:.3f} ms/it over {max_it} steps "
+          f"({n**3 * max_it / step_time / 1e6:.2f} MLUPS, export excluded)")
+    print(f"RESULT impl=numpy n={n} steps={max_it} time_s={step_time:.6f} "
+          f"ms_per_step={step_time/max_it*1e3:.6f} mlups={n**3 * max_it / step_time / 1e6:.6f}")
 
 
 if __name__ == '__main__':

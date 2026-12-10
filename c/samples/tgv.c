@@ -1,5 +1,6 @@
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "lattice.h"
 #include "constants.h"
 #include "exporter.h"
@@ -23,8 +24,15 @@ static void tgv_init(double *out_rho, double out_u[3], const size_t cell[3], con
     out_u[2] = 0.0;
 }
 
-int main() {
-    const size_t N[3] = {128, 128, 128};
+int main(int argc, char **argv) {
+    // usage: tgv [n] [steps]   (n^3 cells)
+    const long n     = argc > 1 ? atol(argv[1]) : 128;
+    const int  steps = argc > 2 ? atoi(argv[2]) : 100;
+    if (n <= 0 || steps <= 0) {
+        fprintf(stderr, "usage: %s [n] [steps]   (n, steps > 0)\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+    const size_t N[3] = {n, n, n};
     Lattice *l = lattice_create(N);
     if (!l) {
         fprintf(stderr, "lattice with size %zu^3 could not be created\n", N[0]);
@@ -42,12 +50,17 @@ int main() {
     TgvParams params = { .ma = ma };
     lattice_init(l, tgv_init, &params);
 
-    const int steps = 100;
+    double step_ms = 0.0;
     for (int i = 0; i < steps; i++) {
         double t0 = util_time_ms();
         lattice_step(l, omega);
-        double t = util_time_ms() - t0;
-        printf("%f ms\n", t);
+        step_ms += util_time_ms() - t0;
     }
 
+    const double cells = (double)N[0] * N[1] * N[2];
+    printf("RESULT impl=c n=%zu steps=%d time_s=%.6f ms_per_step=%.6f mlups=%.6f\n",
+           N[0], steps, step_ms / 1e3, step_ms / steps, cells * steps / (step_ms * 1e3));
+
+    lattice_delete(l);
+    return EXIT_SUCCESS;
 }

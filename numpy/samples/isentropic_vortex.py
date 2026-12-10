@@ -92,11 +92,17 @@ def main():
     exporter.write_vtk(filename, {"density": lattice.rho, "velocity": lattice.u})
 
     t0 = time.perf_counter()
+    step_time = 0.0  # time spent in lattice.step only (no export)
+    steps_done = 0
     for it in range(max_it):
+        ts = time.perf_counter()
         lattice.step(omega)
+        step_time += time.perf_counter() - ts
+        steps_done += 1
         if np.mod(it + 1, mod_it) == 0:
             total_mass = np.sum(lattice.f.flatten())
-            print(f"Total mass: {total_mass}")
+            print(f"step {it + 1}/{max_it}  avg {step_time/steps_done*1e3:.2f} ms/it  "
+                  f"Total mass: {total_mass}", flush=True)
             filename = os.path.join(out_dir, f"iv-{it + 1}.vtk")
             lattice.macroscopic()
             exporter.write_vtk(filename, {"density": lattice.rho, "velocity": lattice.u})
@@ -104,6 +110,8 @@ def main():
             if np.isnan(total_mass):
                 break
     print(f"Time: {time.perf_counter() - t0}")
+    print(f"Average: {step_time/steps_done*1e3:.3f} ms/it over {steps_done} steps "
+          f"({nx * ny * steps_done / step_time / 1e6:.2f} MLUPS, export excluded)")
 
 
 if __name__ == '__main__':
