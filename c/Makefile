@@ -1,6 +1,6 @@
 CC      ?= cc
-CFLAGS  ?= -O3 -march=native -std=c11 -Wall -Wextra
-CFLAGS  += -Iinc
+CFLAGS  ?= -O3 -march=native -ffast-math -funroll-loops -flto -std=gnu11 -Wall -Wextra
+CFLAGS  += -Iinc -D_DEFAULT_SOURCE  # glibc: expose clock_gettime, M_PI under -std=c11
 LDLIBS  := -lm
 
 SRC     := $(wildcard src/*.c)
