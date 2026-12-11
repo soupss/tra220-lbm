@@ -59,6 +59,7 @@ void lattice_init(Lattice *l, FnInit fn_init, const void *params) {
     const int ny = l->n[1];
     const int nz = l->n[2];
 
+    #pragma omp parallel for collapse(2) schedule(static)
     for (int z = 0; z < nz; z++)
     for (int y = 0; y < ny; y++)
     for (int x = 0; x < nx; x++) {
@@ -77,6 +78,7 @@ void lattice_step(Lattice *l, const double omega) {
     const int ny = l->n[1];
     const int nz = l->n[2];
 
+    #pragma omp parallel for collapse(2) schedule(static)
     for (int z = 0; z < nz; z++)
     for (int y = 0; y < ny; y++)
     for (int x = 0; x < nx; x++) {
