@@ -21,6 +21,13 @@ IMPLS = {
     "c":           {"label": "C",           "color": "#2a78d6", "marker": "o"},
     "numpy":       {"label": "NumPy",       "color": "#eb6834", "marker": "s"},
     "numpy-naive": {"label": "NumPy naive", "color": "#1baf7a", "marker": "^"},
+    # C with OpenMP: shades of the C blue, darker = more threads
+    "c-2t":        {"label": "C 2 threads", "color": "#8ab8ee", "marker": "o"},
+    "c-4t":        {"label": "C 4 threads", "color": "#5b9be3", "marker": "o"},
+    "c-8t":        {"label": "C 8 threads", "color": "#2f7fd8", "marker": "o"},
+    "c-16t":       {"label": "C 16 threads", "color": "#1d5fae", "marker": "o"},
+    "c-32t":       {"label": "C 32 threads", "color": "#123f75", "marker": "o"},
+    "c-64t":       {"label": "C 64 threads", "color": "#0a2546", "marker": "o"},
 }
 TEXT, MUTED, GRID = "#1a1a19", "#6b6a63", "#e4e3dd"
 
@@ -37,7 +44,11 @@ def parse(paths):
                     header.append(line.lstrip("# "))
                 elif line.startswith("RESULT"):
                     kv = dict(tok.split("=", 1) for tok in line.split()[1:])
-                    data[kv["impl"]][int(kv["n"])].append(float(kv["ms_per_step"]))
+                    impl = kv["impl"]
+                    threads = int(kv.get("threads", 1))
+                    if threads > 1:  # each thread count is its own series
+                        impl = f"{impl}-{threads}t"
+                    data[impl][int(kv["n"])].append(float(kv["ms_per_step"]))
     return data, header
 
 
@@ -105,7 +116,7 @@ def main():
     for side in ("left", "bottom"):
         ax.spines[side].set_color(MUTED)
     ax.tick_params(colors=MUTED, labelcolor=TEXT)
-    ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 1.0), ncol=len(order),
+    ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 1.0), ncol=min(len(order), 4),
               fontsize=9, borderaxespad=0.2, handlelength=2.5)
 
     # Provenance (node, cpu, git, versions) from the results header
